@@ -259,3 +259,28 @@ table tbody tr.podium-row-3:hover > td{background:#f5ddca!important}
 
 /* Medal replaces the redundant numeric rank for positions 1–3. */
 .rank-medal{display:inline-flex;align-items:center;justify-content:center;margin:0;font-size:19px;line-height:1}
+
+/* V5.4 — definitive row-band fix (desktop + mobile) */
+/* Important: color the TR itself and keep every TD transparent. */
+table tbody tr.podium-row-1{background:#fff4c9!important}
+table tbody tr.podium-row-2{background:#edf1f5!important}
+table tbody tr.podium-row-3{background:#f5ddca!important}
+table tbody tr.podium-row-1>td,
+table tbody tr.podium-row-2>td,
+table tbody tr.podium-row-3>td,
+table tbody tr.podium-row-1:hover>td,
+table tbody tr.podium-row-2:hover>td,
+table tbody tr.podium-row-3:hover>td{background:transparent!important;background-image:none!important}
+
+.form-table tbody tr.form-rank-row-1{background:#e9f7ed!important}
+.form-table tbody tr.form-rank-row-2{background:#f1f4f7!important}
+.form-table tbody tr.form-rank-row-3{background:#f6e9df!important}
+.form-table tbody tr.form-rank-row-1>td,
+.form-table tbody tr.form-rank-row-2>td,
+.form-table tbody tr.form-rank-row-3>td,
+.form-table tbody tr.form-rank-row-1:hover>td,
+.form-table tbody tr.form-rank-row-2:hover>td,
+.form-table tbody tr.form-rank-row-3:hover>td{background:transparent!important;background-image:none!important}
+
+/* Avoid tiny gaps that can visually split a row into cells. */
+table{border-spacing:0!important}
