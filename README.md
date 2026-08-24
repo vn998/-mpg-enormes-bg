@@ -20,3 +20,9 @@ La base embarque désormais le classement final de la saison n°1 (25/26). Le r�
 
 ## Connexion live
 Cette copie est déjà configurée avec l’URL Apps Script fournie le 24/08/2026. Aucune modification de `config.js` n’est nécessaire.
+
+## V5.2 — responsive polish
+- Podium backgrounds now cover the entire ranking row on desktop and mobile.
+- The 5-match form ranking uses full-row highlighting too, removing mobile cell seams.
+- Portrait mobile podium keeps the `points + primes` breakdown visible using compact typography.
+- Google Sheets live configuration is unchanged.

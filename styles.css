@@ -180,3 +180,62 @@ main{position:relative}
   .summary-article{font-size:14px;line-height:1.62}
   .score-main{grid-template-columns:1fr auto 1fr;font-size:12px;gap:6px}.score-main strong{font-size:18px}
 }
+
+/* V5.2 — unified desktop/mobile table rows + portrait podium details */
+/* Podium ranking backgrounds are applied to the WHOLE row, never individual cells. */
+table tbody tr.podium-row-1{background:linear-gradient(90deg,#fff3bd 0%,#fff9df 100%)!important}
+table tbody tr.podium-row-2{background:linear-gradient(90deg,#e6ebf0 0%,#f6f8fa 100%)!important}
+table tbody tr.podium-row-3{background:linear-gradient(90deg,#efc8aa 0%,#fbecdf 100%)!important}
+table tbody tr.podium-row-1>td,
+table tbody tr.podium-row-2>td,
+table tbody tr.podium-row-3>td{background:transparent!important}
+table tbody tr.podium-row-1:hover>td,
+table tbody tr.podium-row-2:hover>td,
+table tbody tr.podium-row-3:hover>td{background:transparent!important}
+
+/* Form ranking: full-row treatment too, avoiding cell-by-cell seams on mobile. */
+.form-table tbody tr.form-rank-row-1{background:linear-gradient(90deg,#e8f8ed 0%,#f6fcf8 100%)}
+.form-table tbody tr.form-rank-row-2{background:linear-gradient(90deg,#f1f5f8 0%,#fbfcfd 100%)}
+.form-table tbody tr.form-rank-row-3{background:linear-gradient(90deg,#f7eee7 0%,#fff9f5 100%)}
+.form-table tbody tr.form-rank-row-1>td,
+.form-table tbody tr.form-rank-row-2>td,
+.form-table tbody tr.form-rank-row-3>td{background:transparent!important}
+.form-table tbody tr.form-rank-row-1:hover>td,
+.form-table tbody tr.form-rank-row-2:hover>td,
+.form-table tbody tr.form-rank-row-3:hover>td{background:transparent!important}
+
+/* Prevent flex-based player cells from visually breaking row backgrounds. */
+td.player{display:table-cell!important;text-align:center!important;vertical-align:middle!important}
+td.player::before{display:inline-block;vertical-align:middle;margin-right:8px}
+
+@media(max-width:700px){
+  /* Keep the points/primes breakdown visible on portrait mobile. */
+  .podium-stage{gap:5px;margin-top:16px}
+  .podium-step{padding:11px 4px 12px}
+  .podium-1{min-height:170px}
+  .podium-2{min-height:142px}
+  .podium-3{min-height:128px}
+  .podium-medal{font-size:22px}
+  .podium-player{font-size:13px;line-height:1.12;margin-top:6px;overflow-wrap:anywhere}
+  .podium-points{font-size:12px;line-height:1.15;margin-top:5px}
+  .podium-meta{display:block!important;font-size:8.5px;line-height:1.15;margin-top:5px;white-space:nowrap;letter-spacing:-.02em}
+
+  /* Compact, consistent mobile tables. */
+  table{border-collapse:collapse!important}
+  table th,table td{vertical-align:middle!important}
+  table tbody tr.podium-row-1,
+  table tbody tr.podium-row-2,
+  table tbody tr.podium-row-3,
+  .form-table tbody tr.form-rank-row-1,
+  .form-table tbody tr.form-rank-row-2,
+  .form-table tbody tr.form-rank-row-3{background-clip:border-box!important}
+  td.player::before{margin-right:5px}
+}
+
+@media(max-width:390px){
+  .podium-head h2{font-size:21px}
+  .podium-note{font-size:10px;padding:6px 8px}
+  .podium-player{font-size:12px}
+  .podium-points{font-size:11px}
+  .podium-meta{font-size:7.7px}
+}
