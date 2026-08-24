@@ -26,3 +26,8 @@ Cette copie est déjà configurée avec l’URL Apps Script fournie le 24/08/202
 - The 5-match form ranking uses full-row highlighting too, removing mobile cell seams.
 - Portrait mobile podium keeps the `points + primes` breakdown visible using compact typography.
 - Google Sheets live configuration is unchanged.
+
+## V5.3
+- Podium rows use one seamless full-row fill on desktop and mobile.
+- Form top rows use the same full-band approach to avoid cell-by-cell visual breaks.
+- Top 3 ranking cells display medals only; numeric 1/2/3 are removed as redundant.

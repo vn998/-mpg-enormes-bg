@@ -239,3 +239,23 @@ td.player::before{display:inline-block;vertical-align:middle;margin-right:8px}
   .podium-points{font-size:11px}
   .podium-meta{font-size:7.7px}
 }
+
+/* V5.3 — seamless full-row highlights + medal-only top 3 */
+/* Use one flat fill per ranked row so the highlight reads as a single band on every viewport. */
+table tbody tr.podium-row-1 > td{background:#fff4c9!important}
+table tbody tr.podium-row-2 > td{background:#edf1f5!important}
+table tbody tr.podium-row-3 > td{background:#f5ddca!important}
+table tbody tr.podium-row-1:hover > td{background:#fff4c9!important}
+table tbody tr.podium-row-2:hover > td{background:#edf1f5!important}
+table tbody tr.podium-row-3:hover > td{background:#f5ddca!important}
+
+/* Form ranking: same full-band treatment instead of per-cell fills. */
+.form-table tbody tr.form-rank-row-1 > td{background:#e9f7ed!important}
+.form-table tbody tr.form-rank-row-2 > td{background:#f1f4f7!important}
+.form-table tbody tr.form-rank-row-3 > td{background:#f6e9df!important}
+.form-table tbody tr.form-rank-row-1:hover > td{background:#e9f7ed!important}
+.form-table tbody tr.form-rank-row-2:hover > td{background:#f1f4f7!important}
+.form-table tbody tr.form-rank-row-3:hover > td{background:#f6e9df!important}
+
+/* Medal replaces the redundant numeric rank for positions 1–3. */
+.rank-medal{display:inline-flex;align-items:center;justify-content:center;margin:0;font-size:19px;line-height:1}
