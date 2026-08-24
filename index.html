@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="theme-color" content="#43d049" />
+  <title>MPG des énormes bg - Saison n°2 - 26/27</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="eyebrow">MON PETIT GAZON · SAISON N°2</div>
+      <h1>MPG des énormes bg <span>· 26/27</span></h1>
+      <div class="hero-subtitle">Le championnat où chaque week-end compte.</div>
+    </div>
+    <div class="top-actions">
+      <span id="dataStatus" class="status">Snapshot Excel</span>
+      <button id="refreshBtn" class="secondary">Actualiser</button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Navigation">
+    <button class="tab active" data-view="overview">Vue d’ensemble</button>
+    <button class="tab" data-view="championships">Championnats</button>
+    <button class="tab" data-view="h2h">Confrontations</button>
+    <button class="tab" data-view="stats">Stats & records</button>
+    <button class="tab" data-view="summary">Résumé de la journée</button>
+  </nav>
+
+  <main>
+    <section id="overview" class="view active">
+      <section id="podium" class="podium" aria-label="Podium du classement général"></section>
+      <div id="heroCards" class="cards cards-4"></div>
+      <div class="grid-main">
+        <article class="panel">
+          <div class="panel-head"><div><span class="kicker">Classement</span><h2>Général</h2></div><div class="pill">Primes incluses</div></div>
+          <div id="generalTable"></div>
+        </article>
+        <article class="panel chart-panel compact-chart">
+          <div class="panel-head"><div><span class="kicker">Progression</span><h2>Évolution des points</h2></div></div>
+          <canvas id="pointsChart" height="240"></canvas>
+          <div id="chartFallback" class="muted hidden">Le graphique apparaîtra dès que Chart.js est disponible.</div>
+        </article>
+      </div>
+      <article class="panel">
+        <div class="panel-head"><div><span class="kicker">Forme</span><h2>5 derniers matchs</h2></div></div>
+        <div id="formTable"></div>
+      </article>
+    </section>
+
+    <section id="championships" class="view">
+      <article id="championshipPanel" class="panel championship-panel">
+        <div class="panel-head responsive-head">
+          <div><span class="kicker">Classements</span><h2>Par compétition</h2></div>
+          <div class="filters">
+            <label>Compétition<select id="competitionSelect"></select></label>
+            <label>Édition<select id="editionSelect"></select></label>
+            <label class="switch-label"><input id="includePrimes" type="checkbox" checked> Primes</label>
+          </div>
+        </div>
+        <div id="championshipTable"></div>
+      </article>
+      <div id="countryKings" class="cards cards-5"></div>
+    </section>
+
+    <section id="h2h" class="view">
+      <article class="panel">
+        <div class="panel-head responsive-head">
+          <div><span class="kicker">Face-à-face</span><h2>Confrontations directes</h2></div>
+          <div class="filters">
+            <label>Compétition<select id="h2hCompetition"></select></label>
+            <label>Type<select id="h2hType"><option value="all">Tous les matchs</option><option value="regular">Saison régulière</option><option value="playoff">Playoffs</option></select></label>
+          </div>
+        </div>
+        <div id="matrix" class="matrix-wrap"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-head responsive-head">
+          <div><span class="kicker">Duel</span><h2>Analyse détaillée</h2></div>
+          <div class="filters"><label>Joueur 1<select id="duelA"></select></label><label>Joueur 2<select id="duelB"></select></label></div>
+        </div>
+        <div id="duelDetail"></div>
+      </article>
+    </section>
+
+    <section id="stats" class="view">
+      <div id="awardCards" class="cards cards-4"></div>
+      <div class="grid-main">
+        <article class="panel"><div class="panel-head"><div><span class="kicker">Offensif</span><h2>Profils de buteurs</h2></div></div><div id="offensiveTable"></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="kicker">Week-ends</span><h2>Rois du week-end</h2></div></div><div id="kingsTable"></div></article>
+      </div>
+      <article class="panel"><div class="panel-head"><div><span class="kicker">Rivalités</span><h2>Victimes préférées & bêtes noires</h2></div></div><div id="rivalriesTable"></div></article>
+    </section>
+
+    <section id="summary" class="view">
+      <article class="panel summary-hero">
+        <div class="panel-head responsive-head">
+          <div><span class="kicker">Débrief automatique</span><h2 id="summaryTitle">Résumé de la journée</h2></div>
+          <div class="filters summary-filter"><label>Journée<select id="summaryWeek"></select></label></div>
+        </div>
+        <div id="summaryStatCards" class="cards cards-4 summary-cards"></div>
+        <div id="summaryArticle" class="summary-article"></div>
+      </article>
+      <div class="grid-main summary-grid">
+        <article class="panel">
+          <div class="panel-head"><div><span class="kicker">Ça a piqué</span><h2>Scores marquants</h2></div></div>
+          <div id="summaryScores"></div>
+        </article>
+        <article class="panel">
+          <div class="panel-head"><div><span class="kicker">Après la journée</span><h2 id="summaryStandingTitle">Classement général</h2></div></div>
+          <div id="summaryStanding"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>Les points de playoffs ne rapportent pas 3/1/0 ; seules les primes associées sont ajoutées au classement.</footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="data.js"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
