@@ -54,63 +54,117 @@ function renderChart(){const rows=weekly();if(!window.Chart){$('#chartFallback')
 function matchWeeks(){return [...new Set(validMatches().map(m=>m['Week-end']).filter(Boolean))].sort((a,b)=>weekNum(a)-weekNum(b))}
 function standingAtWeek(w){const k=weekNum(w);return DATA.players.map(p=>{const s=statsFor(p,m=>weekNum(m['Week-end'])<=k,true);const pr=primesFor(p,x=>weekNum(x['Week-end global'])<=k);return{p,...s,pr,total:s.pts+pr}}).sort(sortStandings)}
 function rankMap(rows){return Object.fromEntries(rows.map((x,i)=>[x.p,i+1]))}
+const EDITORIAL_GUIDE={
+  minWords:250,maxWords:450,
+  historicalRanks:{Valentin:1,Julien:2,Mathieu:3,Sohel:4,Edmoscar:5,Ulysse:6},
+  championSortant:'Valentin',
+  previousSeasonLabel:'25/26'
+};
 function deterministicPick(arr,seed=''){if(!arr.length)return'';let h=0;for(const c of String(seed))h=(h*31+c.charCodeAt(0))>>>0;return arr[h%arr.length]}
 function formatNames(xs){const a=[...xs].filter(Boolean);if(!a.length)return'personne';if(a.length===1)return a[0];if(a.length===2)return `${a[0]} et ${a[1]}`;return `${a.slice(0,-1).join(', ')} et ${a[a.length-1]}`}
+function ordinal(n){return n===1?'1er':`${n}e`}
 function matchInfo(m){const hd=n(m['Total Dom']),he=n(m['Total Ext.']);const winner=hd===he?null:(hd>he?m.Domicile:m.Extérieur);const loser=hd===he?null:(hd>he?m.Extérieur:m.Domicile);const wg=winner?(winner===m.Domicile?hd:he):hd;const lg=loser?(loser===m.Domicile?hd:he):he;const wmpg=winner?n(winner===m.Domicile?m['Buts MPG Dom.']:m['Buts MPG Ext.']):0;return{m,hd,he,winner,loser,margin:Math.abs(hd-he),total:hd+he,wg,lg,wmpg,playoff:!isRegular(m)}}
+function competitionLabel(m){return `${m.Championnat}${m['Édition']?` · ${m['Édition']}`:''}`}
+function weekPlayerStats(p,week){const s=statsFor(p,m=>m['Week-end']===week,true);const pr=primesFor(p,x=>x['Week-end global']===week);return{p,...s,pr,total:s.pts+pr}}
+function weekPairStory(week){
+  const pairs=[];
+  DATA.players.forEach((a,i)=>DATA.players.slice(i+1).forEach(b=>{
+    const ms=validMatches().filter(m=>m['Week-end']===week&&((m.Domicile===a&&m.Extérieur===b)||(m.Domicile===b&&m.Extérieur===a)));
+    if(ms.length<2)return;
+    const x=h2h(a,b,m=>m['Week-end']===week),y=h2h(b,a,m=>m['Week-end']===week);
+    let winner=null,loser=null,w=null,l=null;
+    if(x.V>x.D){winner=a;loser=b;w=x;l=y}else if(x.D>x.V){winner=b;loser=a;w=y;l=x}
+    if(!winner)return;
+    const score=Math.abs(w.V-w.D)*10+Math.abs(w.BP-w.BC);
+    if(w.V<2&&Math.abs(w.BP-w.BC)<4)return;
+    pairs.push({winner,loser,w,l,matches:ms.length,score});
+  }));
+  return pairs.sort((a,b)=>b.score-a.score)[0]||null
+}
+function primeBreakdown(primes){
+  if(!primes.length)return'';
+  const byPlayer={};
+  primes.forEach(x=>{const p=x.Joueur;if(!byPlayer[p])byPlayer[p]=[];byPlayer[p].push(x)});
+  return Object.entries(byPlayer).map(([p,xs])=>{const pts=xs.reduce((s,x)=>s+n(x.Points),0);const types=[...new Set(xs.map(x=>x['Type prime']).filter(Boolean))];return `${p} +${pts}${types.length?` (${types.join(', ')})`:''}`}).join(' ; ')
+}
 function renderSummary(){
   const sel=$('#summaryWeek'); if(!sel)return;
   const week=sel.value; const ms=validMatches().filter(m=>m['Week-end']===week); const primes=(DATA.primes||[]).filter(x=>x['Week-end global']===week);
   $('#summaryTitle').textContent=week?`Résumé de ${week}`:'Résumé de la journée';
   $('#summaryStandingTitle').textContent=week?`Classement général après ${week}`:'Classement général';
   if(!week||!ms.length){$('#summaryStatCards').innerHTML='';$('#summaryArticle').innerHTML='<div class="empty-summary">Aucun résultat saisi pour cette journée. Le débrief arrivera dès le premier coup de sifflet final.</div>';$('#summaryScores').innerHTML='';$('#summaryStanding').innerHTML='';return}
+
+  /* Hiérarchie éditoriale : les calculs issus du site font foi. Le texte ne déduit jamais un titre de championnat d'une simple branche, édition ou phase de playoffs. */
   const info=ms.map(matchInfo).sort((a,b)=>b.margin-a.margin||b.total-a.total);
   const wrow=weekly().find(r=>r.week===week)||{week};
+  const weekStats=DATA.players.map(p=>weekPlayerStats(p,week));
   const maxPts=Math.max(...DATA.players.map(p=>n(wrow[p]))); const kings=maxPts>0?DATA.players.filter(p=>n(wrow[p])===maxPts):[];
   const biggest=info.find(x=>x.margin>0)||info[0];
   const festival=[...info].sort((a,b)=>Math.max(b.hd,b.he)-Math.max(a.hd,a.he)||b.total-a.total)[0];
   const totalGoals=info.reduce((a,x)=>a+x.total,0); const totalMpg=ms.reduce((a,m)=>a+n(m['Buts MPG Dom.'])+n(m['Buts MPG Ext.']),0);
-  const current=standingAtWeek(week), curRank=rankMap(current); const weeks=matchWeeks(), idx=weeks.indexOf(week), prevWeek=idx>0?weeks[idx-1]:null; const previous=prevWeek?standingAtWeek(prevWeek):null, prevRank=previous?rankMap(previous):null;
+  const current=standingAtWeek(week),curRank=rankMap(current),weeks=matchWeeks(),idx=weeks.indexOf(week),prevWeek=idx>0?weeks[idx-1]:null,previous=prevWeek?standingAtWeek(prevWeek):null,prevRank=previous?rankMap(previous):null;
   const leader=current[0];
-  const cartonTxt=biggest&&biggest.margin>0?`${biggest.winner} · +${biggest.margin}`:'Aucun écart';
   $('#summaryStatCards').innerHTML=[card('👑 Roi du week-end',kings.length?formatNames(kings):'—',maxPts?`${maxPts} pts`:'0 pt','mpg'),card('💥 Carton',biggest?.winner||'—',biggest?.margin?`${biggest.wg}-${biggest.lg} · +${biggest.margin}`:'Match nul'),card('⚽ Buts inscrits',String(totalGoals),totalMpg?`${totalMpg} buts MPG`:'Aucun but MPG'),card('🏆 Leader après '+week,leader?.p||'—',leader?`${leader.total} pts · ${leader.pr} primes`:'—')].join('');
 
   const opener=deterministicPick([
-    `${week} est dans la boîte : ${ms.length} matchs, ${totalGoals} buts et déjà quelques défenses qui auraient préféré rester au vestiaire.`,
-    `${week} a livré son verdict avec ${ms.length} matchs et ${totalGoals} buts. Le tableur est calme, les ego un peu moins.`,
-    `${week}, ${ms.length} matchs, ${totalGoals} buts : il n’a pas fallu longtemps pour que certains commencent à regarder le classement en biais.`
+    `${week}, ${ms.length} matchs, ${totalGoals} buts : la rédaction avait demandé une reprise tranquille, manifestement personne n’a lu le communiqué.`,
+    `${week} est officiellement homologuée : ${ms.length} matchs, ${totalGoals} buts et déjà assez de matière pour convoquer une cellule de crise totalement disproportionnée.`,
+    `${week}, ${ms.length} matchs, ${totalGoals} buts. La calculatrice a rendu son premier verdict et, comme souvent, certains ego ont demandé un recomptage.`
   ],week+'open');
-  const kingSentence=kings.length?`${kings.length>1?'Les co-rois':'Le roi'} du week-end : ${formatNames(kings)}, avec ${maxPts} point${maxPts>1?'s':''}. ${kings.length>1?'Impossible de se départager, donc tout le monde repart avec la couronne en plastique.':'Il a pris les points, la couronne et probablement un peu trop confiance.'}`:'';
-  const p1=`${opener} ${kingSentence}`;
+  const kingSentence=kings.length?`${kings.length>1?'Au rayon des co-rois':'Le roi'} du week-end, ${formatNames(kings)} signe${kings.length>1?'nt':''} ${maxPts} point${maxPts>1?'s':''}. ${kings.length>1?'La couronne est donc partagée, décision froide, administrative, presque notariale.':'La couronne est méritée ; l’excès de confiance qui va avec reste à la charge du joueur.'}`:'';
+  let p1=`${opener} ${kingSentence}`;
 
-  let p2='';
-  if(biggest){
-    if(biggest.margin>0){const mpgBit=biggest.wmpg>=2?` Et histoire d’en rajouter, ${biggest.wmpg} de ses ${biggest.wg} buts sont des buts MPG.`:'';p2=deterministicPick([
-      `Le carton du jour porte la signature de ${biggest.winner}, qui colle un ${biggest.wg}-${biggest.lg} à ${biggest.loser} en ${biggest.m.Championnat}. +${biggest.margin} à la différence : la défense adverse a officiellement demandé le droit à l’oubli.${mpgBit}`,
-      `${biggest.winner} s’est occupé du spectacle avec un ${biggest.wg}-${biggest.lg} contre ${biggest.loser} (${biggest.m.Championnat}). Une victoire à +${biggest.margin}, autrement dit une façon assez peu subtile de dire bonjour au classement.${mpgBit}`,
-      `Pour la délicatesse, on repassera : ${biggest.winner} écrase ${biggest.loser} ${biggest.wg}-${biggest.lg} en ${biggest.m.Championnat}. Le +${biggest.margin} fait mal, surtout quand il reste affiché partout sur le site.${mpgBit}`
-    ],week+'carton')}
-    else p2=`Pas de véritable correction cette fois : le match le plus animé se termine sur ${biggest.hd}-${biggest.he} entre ${biggest.m.Domicile} et ${biggest.m.Extérieur}. Pour les humiliations publiques, il faudra revenir la semaine prochaine.`
+  const direct=weekPairStory(week); let p2='';
+  if(direct){
+    const mpgBit=direct.w.mpg>=3?` Dans le détail, ${direct.w.mpg} de ses ${direct.w.BP} buts sont des buts MPG : même la magie noire a choisi son camp.`:'';
+    p2=`Le dossier le plus épais concerne ${direct.winner} et ${direct.loser} : ${direct.matches} confrontations sur la journée, ${direct.w.V} victoire${direct.w.V>1?'s':''} à ${direct.w.D} et ${direct.w.BP}-${direct.w.BC} au score cumulé pour ${direct.winner}.${mpgBit} À ce niveau-là, on ne parle plus vraiment d’un duel : c’est une campagne de destruction en règle, tamponnée par les chiffres.`;
+  }else if(biggest&&biggest.margin>0){
+    const mpgBit=biggest.wmpg>=2?` ${biggest.wmpg} de ses ${biggest.wg} buts viennent en plus de MPG : quand le jeu participe lui-même au chambrage, la défense peut difficilement déposer une réclamation.`:'';
+    p2=deterministicPick([
+      `Le carton de la journée appartient à ${biggest.winner}, vainqueur ${biggest.wg}-${biggest.lg} de ${biggest.loser} en ${competitionLabel(biggest.m)}. +${biggest.margin} à la différence : une manière assez peu diplomatique d’ouvrir les discussions.${mpgBit}`,
+      `${biggest.winner} a sorti le lance-flammes contre ${biggest.loser} : ${biggest.wg}-${biggest.lg} en ${competitionLabel(biggest.m)}, soit +${biggest.margin} au bilan. L’information est statistique ; l’humiliation, elle, est laissée à l’appréciation du vestiaire.${mpgBit}`,
+      `Pour la délicatesse, on repassera : ${biggest.winner} colle un ${biggest.wg}-${biggest.lg} à ${biggest.loser} en ${competitionLabel(biggest.m)}. Le +${biggest.margin} restera dans les tableaux bien après que les excuses auront été oubliées.${mpgBit}`
+    ],week+'carton');
+  }else{
+    p2=`Pas de massacre réglementaire cette fois : le match le plus spectaculaire se termine sur ${biggest.hd}-${biggest.he} entre ${biggest.m.Domicile} et ${biggest.m.Extérieur}. La rédaction prend acte de cette retenue inhabituelle et transmet le dossier au service compétent : la calculatrice.`;
   }
 
   let p3='';
   if(previous){
-    const movers=DATA.players.map(p=>({p,d:prevRank[p]-curRank[p]}));const up=[...movers].sort((a,b)=>b.d-a.d)[0],down=[...movers].sort((a,b)=>a.d-b.d)[0];const oldLeader=previous[0]?.p;const leadTxt=oldLeader!==leader.p?`${leader.p} prend la tête du général à ${oldLeader}. Changement de patron, merci de rendre les clés du vestiaire.`:`${leader.p} conserve la tête du général avec ${leader.total} points. Pour l’instant, personne n’a trouvé la notice pour le déloger.`;const moveBits=[];if(up&&up.d>0)moveBits.push(`${up.p} gagne ${up.d} place${up.d>1?'s':''}`);if(down&&down.d<0)moveBits.push(`${down.p} recule de ${Math.abs(down.d)} place${Math.abs(down.d)>1?'s':''}`);p3=`Au classement, ${leadTxt}${moveBits.length?' Derrière, '+moveBits.join(' tandis que ')+'.':''}`;
+    const movers=DATA.players.map(p=>({p,d:prevRank[p]-curRank[p]}));const up=[...movers].sort((a,b)=>b.d-a.d)[0],down=[...movers].sort((a,b)=>a.d-b.d)[0];const oldLeader=previous[0]?.p;
+    const leadTxt=oldLeader!==leader.p?`${leader.p} récupère le fauteuil de leader avec ${leader.total} points, primes incluses, et déloge ${oldLeader}. Le changement de propriétaire est enregistré ; les clés du vestiaire peuvent être rendues à l’accueil.`:`${leader.p} conserve le fauteuil avec ${leader.total} points. Pas forcément une dynastie après ${week}, mais suffisamment pour que les poursuivants commencent à regarder la colonne Total un peu trop souvent.`;
+    const moveBits=[];if(up&&up.d>0)moveBits.push(`${up.p} gagne ${up.d} place${up.d>1?'s':''}`);if(down&&down.d<0)moveBits.push(`${down.p} recule de ${Math.abs(down.d)} place${Math.abs(down.d)>1?'s':''}`);
+    p3=`Au général officiel, ${leadTxt}${moveBits.length?' Dans le mouvement, '+moveBits.join(' tandis que ')+'.':''} Ici, pas de poésie comptable : les points de saison régulière et les primes effectivement saisies font foi.`;
   }else{
-    const top3=current.slice(0,3);
-    const hist=DATA.historicalSeason?.finalStandings||[];
-    const oldRank=Object.fromEntries(hist.map(x=>[x.player,x.rank]));
-    const titleHolder=hist.find(x=>x.rank===1)?.player;
-    const leadMove=oldRank[leader.p]?` Il avait terminé ${oldRank[leader.p]}${oldRank[leader.p]===1?'er':'e'} la saison dernière.`:'';
-    const holderBit=titleHolder&&titleHolder!==leader.p?` Le champion sortant ${titleHolder} est ${curRank[titleHolder]}${curRank[titleHolder]===1?'er':'e'} après cette première salve.`:titleHolder===leader.p?' Le champion sortant repart déjà devant, comme si personne ne lui avait expliqué le principe du suspense.':'';
-    p3=`Premier classement de référence : ${leader.p} s’installe en tête avec ${leader.total} points, devant ${top3.slice(1).map(x=>x.p).join(' et ')||'le reste de la troupe'}.${leadMove}${holderBit} À J1, personne n’est champion, mais ça n’empêche évidemment personne de fanfaronner.`;
+    const hist=DATA.historicalSeason?.finalStandings||[];const oldRank=Object.fromEntries(hist.map(x=>[x.player,x.rank]));const titleHolder=hist.find(x=>x.rank===1)?.player||EDITORIAL_GUIDE.championSortant;const top3=current.slice(0,3);
+    const leaderHistory=oldRank[leader.p]?`${leader.p}, ${ordinal(oldRank[leader.p])} du général ${EDITORIAL_GUIDE.previousSeasonLabel}, démarre cette fois directement devant.`:`${leader.p} s’installe en tête.`;
+    let holderBit='';if(titleHolder&&titleHolder!==leader.p&&curRank[titleHolder])holderBit=` Le champion sortant ${titleHolder} pointe seulement ${ordinal(curRank[titleHolder])}. Ce n’est évidemment pas une crise après une journée, mais c’est précisément le moment où les autres ont le droit de profiter de la photo.`;else if(titleHolder===leader.p)holderBit=` Le champion sortant reprend déjà sa place habituelle ; le concept de suspense est prié de se présenter à l’accueil.`;
+    p3=`Premier classement de référence : ${leader.p} mène avec ${leader.total} points, devant ${top3.slice(1).map(x=>x.p).join(' et ')||'le reste de la troupe'}. ${leaderHistory}${holderBit} À J1, personne n’est champion, mais ça n’empêche évidemment personne de fanfaronner.`;
   }
 
   const playoffs=info.filter(x=>x.playoff); let p4='';
   if(playoffs.length){
-    const bits=playoffs.map(x=>{if(!x.winner)return `${x.m.Domicile} et ${x.m.Extérieur} se neutralisent ${x.hd}-${x.he} en ${x.m['Type match'].toLowerCase()}`;if(x.m['Type match']==='Finale'){const bonus=primes.filter(pr=>pr.Joueur===x.winner&&pr.Championnat===x.m.Championnat&&pr['Édition']===x.m['Édition']).reduce((s,pr)=>s+n(pr.Points),0);return `${x.winner} remporte la finale ${x.wg}-${x.lg} contre ${x.loser}${bonus?` et empoche ${bonus} point${bonus>1?'s':''} de prime`:''}`};return `${x.winner} sort ${x.loser} ${x.wg}-${x.lg} en demi-finale et décroche son billet pour la finale`});p4=`Côté playoffs, ${bits.join(' ; ')}. Là, pas de 3 points pour faire joli : ce sont les qualifications et les primes qui comptent.`;
+    const bits=playoffs.map(x=>{
+      const phase=x.m['Type match']||'playoff',label=competitionLabel(x.m);
+      if(!x.winner)return `${x.m.Domicile} et ${x.m.Extérieur} se neutralisent ${x.hd}-${x.he} en ${phase.toLowerCase()} de ${label}`;
+      if(phase==='Finale'){
+        const bonus=primes.filter(pr=>pr.Joueur===x.winner&&pr.Championnat===x.m.Championnat&&pr['Édition']===x.m['Édition']).reduce((s,pr)=>s+n(pr.Points),0);
+        return `${x.winner} remporte cette finale ${x.wg}-${x.lg} contre ${x.loser} en ${label}${bonus?` et ajoute ${bonus} point${bonus>1?'s':''} de prime au général`:''}`;
+      }
+      return `${x.winner} élimine ${x.loser} ${x.wg}-${x.lg} en ${phase.toLowerCase()} de ${label} et se qualifie pour la suite`;
+    });
+    const pb=primeBreakdown(primes);p4=`Point règlementaire, froid, administratif, presque notarial : ${bits.join(' ; ')}. Une victoire de playoff n’ajoute pas artificiellement trois points au championnat régulier ; seules les qualifications et les primes réellement enregistrées comptent au général.${pb?` Buffet des primes du jour : ${pb}.`:''} ${deterministicPick(['Le podium peut donc bouger sans qu’un seul tableau de saison régulière ne soit réécrit : c’est moche, mais c’est le règlement.','Le tableur ne négocie pas. Les joueurs, eux, auront tout le loisir de le faire dans le groupe.'],week+'playoff')}`;
   }else{
-    const zeros=DATA.players.filter(p=>n(wrow[p])===0&&playerMatches(p,m=>m['Week-end']===week).length);const festPlayer=festival?(festival.hd>=festival.he?festival.m.Domicile:festival.m.Extérieur):null;const festGoals=festival?Math.max(festival.hd,festival.he):0;const mpgLine=totalMpg>=3?` Les buts MPG se sont aussi invités à la fête : ${totalMpg} au total sur la journée.`:'';p4=`Mention offensive à ${festPlayer||'—'}, auteur de ${festGoals} but${festGoals>1?'s':''} dans son match le plus prolifique.${mpgLine}${zeros.length?` Et pour ${formatNames(zeros)}, compteur de points bloqué à zéro : journée sobre, presque minimaliste.`:''}`;
+    const byGoals=[...weekStats].sort((a,b)=>b.BP-a.BP||b.Diff-a.Diff),attack=byGoals[0];const byDefense=[...weekStats].filter(x=>x.matches).sort((a,b)=>a.BC-b.BC||b.Diff-a.Diff),defense=byDefense[0];const contrast=[...weekStats].filter(x=>x.matches).sort((a,b)=>(b.BP-b.total*2)-(a.BP-a.total*2))[0];const zeros=weekStats.filter(x=>x.matches&&x.total===0).map(x=>x.p);
+    let secondary='';
+    if(contrast&&contrast.BP>=5&&contrast.total<=1)secondary=`Mention spéciale à ${contrast.p}, auteur de ${contrast.BP} buts mais seulement ${contrast.total} point${contrast.total>1?'s':''}. Les chiffres sont beaux, les points beaucoup moins : premier dossier sérieux pour le trophée du « mais j’ai pas eu de chatte ». `;
+    else if(attack)secondary=`Devant, ${attack.p} compile ${attack.BP} buts sur la journée. ${defense&&defense.p!==attack.p?`À l’autre bout du terrain, ${defense.p} n’en concède que ${defense.BC} : deux façons très différentes de faire passer un message.`:''} `;
+    const mpgLine=totalMpg>=3?`${totalMpg} buts MPG ont été inscrits au total ; assez pour rappeler que la logique footballistique reste ici une notion facultative. `:'';
+    const zeroLine=zeros.length?`${formatNames(zeros)} termine${zeros.length>1?'nt':''} la journée sans le moindre point. Nouveau départ, certes ; pour la géographie du classement, on repassera.`:'';
+    const ending=deterministicPick(['Rien n’est joué, évidemment. Mais suffisamment de choses se sont passées pour que tout le monde actualise le site un peu plus souvent que nécessaire.','Le championnat est encore long. Les captures d’écran, elles, sont déjà parties dans le groupe.','La saison ne fait que commencer. Les dossiers, eux, commencent déjà à s’empiler sur le bureau de la rédaction.'],week+'end');
+    p4=`${secondary}${mpgLine}${zeroLine} ${ending}`.trim();
   }
+
   $('#summaryArticle').innerHTML=[p1,p2,p3,p4].filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');
 
   const scoreRows=info.slice(0,Math.min(6,info.length)).map(x=>`<div class="score-row theme-${compClass(x.m.Championnat)}"><div class="score-meta"><span class="champ-badge">${esc(x.m.Championnat)}</span><span>${esc(x.m['Édition']||'')}</span>${x.playoff?`<span class="playoff-tag">${esc(x.m['Type match'])}</span>`:''}</div><div class="score-main"><span>${esc(x.m.Domicile)}</span><strong>${x.hd} – ${x.he}</strong><span>${esc(x.m.Extérieur)}</span></div><div class="score-sub">${n(x.m['Buts MPG Dom.'])+n(x.m['Buts MPG Ext.'])?`${n(x.m['Buts MPG Dom.'])+n(x.m['Buts MPG Ext.'])} but(s) MPG`:'Buts réels uniquement'}</div></div>`).join('');
