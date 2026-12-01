@@ -6,47 +6,104 @@
   <meta name="theme-color" content="#43d049" />
   <title>MPG des énormes bg - Saison n°2 - 26/27</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" />
-  <link rel="stylesheet" href="styles.css?v=54" />
+  <link rel="stylesheet" href="styles.css?v=65" />
 </head>
 <body>
   <header class="topbar">
-    <div>
-      <div class="eyebrow">MON PETIT GAZON · SAISON N°2</div>
+    <div class="brand">
+      <div class="eyebrow">Mon Petit Gazon · Saison n°2</div>
       <h1>MPG des énormes bg <span>· 26/27</span></h1>
-      <div class="hero-subtitle">Le championnat où chaque week-end compte.</div>
+      <p class="hero-subtitle">Le championnat où chaque week-end compte.</p>
     </div>
     <div class="top-actions">
-      <span id="dataStatus" class="status">Snapshot Excel</span>
-      <button id="refreshBtn" class="secondary">Actualiser</button>
+      <span id="dataStatus" class="status" role="status">Chargement…</span>
+      <button id="refreshBtn" class="secondary" type="button">Actualiser</button>
     </div>
   </header>
 
-  <nav class="tabs" aria-label="Navigation">
-    <button class="tab active" data-view="overview">Vue d’ensemble</button>
+  <nav class="tabs" aria-label="Navigation principale">
+    <button class="tab active" aria-current="page" data-view="overview">Accueil</button>
+    <button class="tab" data-view="scores">Scores</button>
     <button class="tab" data-view="championships">Championnats</button>
     <button class="tab" data-view="h2h">Confrontations</button>
-    <button class="tab" data-view="stats">Stats & records</button>
-    <button class="tab" data-view="summary">Résumé de la journée</button>
+    <button class="tab" data-view="stats">Stats</button>
+    <button class="tab share-tab" data-view="share">À partager</button>
   </nav>
 
   <main>
     <section id="overview" class="view active">
-      <section id="podium" class="podium" aria-label="Podium du classement général"></section>
+      <section class="podium" aria-labelledby="podiumTitle">
+        <div class="podium-head">
+          <h2 id="podiumTitle">Podium général</h2>
+          <div class="podium-actions">
+            <span id="currentWeek" class="week-marker"></span>
+            <a class="scores-link" href="#scores" data-open-view="scores">Voir les scores</a>
+          </div>
+        </div>
+        <ol id="podium" class="podium-stage"></ol>
+      </section>
       <div id="heroCards" class="cards cards-4"></div>
-      <div class="grid-main">
-        <article class="panel">
-          <div class="panel-head"><div><span class="kicker">Classement</span><h2>Général</h2></div><div class="pill">Primes incluses</div></div>
-          <div id="generalTable"></div>
-        </article>
-        <article class="panel chart-panel compact-chart">
-          <div class="panel-head"><div><span class="kicker">Progression</span><h2>Évolution des points</h2></div></div>
-          <canvas id="pointsChart" height="240"></canvas>
-          <div id="chartFallback" class="muted hidden">Le graphique apparaîtra dès que Chart.js est disponible.</div>
-        </article>
-      </div>
+      <article class="panel">
+        <div class="panel-head"><div><span class="kicker">Classement</span><h2>Général</h2></div><div class="pill">Primes incluses</div></div>
+        <div id="generalTable"></div>
+        <details class="daily-history">
+          <summary>Consulter le classement après une journée</summary>
+          <div class="filters"><label>Journée<select id="summaryWeek"></select></label></div>
+          <div id="summaryStanding"></div>
+        </details>
+      </article>
+      <article class="panel chart-panel">
+        <div class="panel-head"><div><span class="kicker">Progression</span><h2>Évolution des points</h2></div><div class="pill">Points cumulés · primes incluses</div></div>
+        <div class="chart-body"><canvas id="pointsChart" role="img" aria-label="Évolution des points cumulés par joueur et par journée"></canvas></div>
+        <div id="chartLegend" class="chart-legend" aria-label="Joueurs affichés sur le graphique"></div>
+        <p id="chartFallback" class="muted hidden"></p>
+      </article>
       <article class="panel">
         <div class="panel-head"><div><span class="kicker">Forme</span><h2>5 derniers matchs</h2></div></div>
+        <p class="panel-note">Du plus récent au plus ancien · playoffs inclus</p>
         <div id="formTable"></div>
+      </article>
+    </section>
+
+    <section id="scores" class="view" aria-labelledby="scoresTitle">
+      <header class="scores-header">
+        <h1 id="scoresTitle" tabindex="-1">Scores</h1>
+        <p id="scoreCount" class="score-count" role="status"></p>
+      </header>
+      <div class="panel score-toolbar">
+        <div class="score-week-control" role="group" aria-label="Navigation par journée">
+          <button type="button" class="score-step" id="scoreEarlier" aria-label="Journée précédente">‹</button>
+          <div class="score-week-label">
+            <label for="scoreWeek">Journée</label>
+            <select id="scoreWeek"></select>
+          </div>
+          <button type="button" class="score-step" id="scoreLater" aria-label="Journée suivante">›</button>
+        </div>
+        <label class="score-filter">Compétition<select id="scoreCompetition"></select></label>
+      </div>
+      <div id="scoreResults" class="score-results"></div>
+    </section>
+
+    <section id="share" class="view">
+      <header class="share-heading">
+        <div><p class="kicker">MPG DES ÉNORMES BG · 2026–27</p><h2>À partager</h2></div>
+        <span id="shareWeek" class="week-marker"></span>
+      </header>
+      <div class="share-grid">
+        <article class="panel">
+          <div class="panel-head"><div><span class="kicker">Classement</span><h2>Général</h2></div><div class="pill">Primes incluses</div></div>
+          <div id="shareStanding"></div>
+        </article>
+        <article class="panel share-form-panel">
+          <div class="panel-head"><div><span class="kicker">Forme</span><h2 class="share-form-title">5 derniers matchs (gauche le plus récent)</h2></div></div>
+          <div id="shareForm"></div>
+        </article>
+      </div>
+      <article class="panel chart-panel share-chart">
+        <div class="panel-head"><div><span class="kicker">Progression</span><h2>Évolution des points</h2></div><div class="pill">Points cumulés · primes incluses</div></div>
+        <div class="chart-body"><canvas id="sharePointsChart" role="img" aria-label="Évolution des points cumulés par joueur et par journée"></canvas></div>
+        <div id="shareChartLegend" class="chart-legend" aria-label="Joueurs affichés sur le graphique"></div>
+        <p id="shareChartFallback" class="muted hidden"></p>
       </article>
     </section>
 
@@ -94,33 +151,14 @@
       <article class="panel"><div class="panel-head"><div><span class="kicker">Rivalités</span><h2>Victimes préférées & bêtes noires</h2></div></div><div id="rivalriesTable"></div></article>
     </section>
 
-    <section id="summary" class="view">
-      <article class="panel summary-hero">
-        <div class="panel-head responsive-head">
-          <div><span class="kicker">Débrief automatique</span><h2 id="summaryTitle">Résumé de la journée</h2></div>
-          <div class="filters summary-filter"><label>Journée<select id="summaryWeek"></select></label></div>
-        </div>
-        <div id="summaryStatCards" class="cards cards-4 summary-cards"></div>
-        <div id="summaryArticle" class="summary-article"></div>
-      </article>
-      <div class="grid-main summary-grid">
-        <article class="panel">
-          <div class="panel-head"><div><span class="kicker">Ça a piqué</span><h2>Scores marquants</h2></div></div>
-          <div id="summaryScores"></div>
-        </article>
-        <article class="panel">
-          <div class="panel-head"><div><span class="kicker">Après la journée</span><h2 id="summaryStandingTitle">Classement général</h2></div></div>
-          <div id="summaryStanding"></div>
-        </article>
-      </div>
-    </section>
   </main>
 
-  <footer>Les points de playoffs ne rapportent pas 3/1/0 ; seules les primes associées sont ajoutées au classement.</footer>
+  <footer>Le barème 3/1/0 s’applique à la saison régulière. En playoffs, seules les primes alimentent le classement.</footer>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="data.js?v=54"></script>
   <script src="config.js?v=54"></script>
-  <script src="app.js?v=55"></script>
+  <script src="scores.js?v=63"></script>
+  <script src="app.js?v=65"></script>
 </body>
 </html>
