@@ -121,6 +121,29 @@ function renderChampionships(){const f=compFilter(),inc=$('#includePrimes').chec
 function hFilter(){const c=$('#h2hCompetition').value,t=$('#h2hType').value;return m=>(c==='Toutes compétitions'||m.Championnat===c)&&(t==='all'||(t==='regular'&&isRegular(m))||(t==='playoff'&&!isRegular(m)))}
 function renderH2H(){const f=hFilter();$('#matrix').innerHTML=table(['Joueur',...DATA.players],DATA.players.map(a=>`<tr><td class="player">${a}</td>${DATA.players.map(b=>{if(a===b)return'<td class="self">—</td>';const x=h2h(a,b,f);return `<td><div class="cell-main">${x.V}V ${x.N}N ${x.D}D</div><div class="cell-sub">${x.BP}-${x.BC}</div></td>`}).join('')}</tr>`),'matrix');renderDuel()}
 function renderDuel(){const a=$('#duelA').value,b=$('#duelB').value;if(!a||!b||a===b){$('#duelDetail').innerHTML='<div class="muted">Sélectionnez deux joueurs différents.</div>';return}const x=h2h(a,b,hFilter()),y=h2h(b,a,hFilter());$('#duelDetail').innerHTML=`<div class="duel-grid">${[['Bilan',`${x.V}V · ${x.N}N · ${x.D}D`],['Buts',`${x.BP} – ${x.BC}`],['Buts normaux',`${x.normal} – ${y.normal}`],['Buts MPG',`${x.mpg} – ${y.mpg}`],['Points rég.',`${x.pts} – ${y.pts}`],['Pts / match rég.',`${x.ppm.toFixed(2)} – ${y.ppm.toFixed(2)}`]].map(([l,v])=>`<div class="metric"><div class="m-label">${l}</div><div class="m-value">${v}</div></div>`).join('')}</div>`}
+function renderDefensiveStats() {
+  const rows = DATA.players.map(player => {
+    const matches = playerMatches(player);
+    let real = 0;
+    let mpg = 0;
+    let total = 0;
+    for (const match of matches) {
+      const home = match.Domicile === player;
+      real += n(home ? match['Buts normaux Ext'] : match['Buts normaux dom.']);
+      mpg += n(home ? match['Buts MPG Ext.'] : match['Buts MPG Dom.']);
+      total += n(home ? match['Total Ext.'] : match['Total Dom']);
+    }
+    const ratio = total ? pct(mpg / total) : '—';
+    const average = matches.length ? (total / matches.length).toFixed(2) : '—';
+    return `<tr><td class="player">${esc(player)}</td><td class="num">${real}</td><td class="num">${mpg}</td><td class="num">${ratio}</td><td class="num">${average}</td></tr>`;
+  });
+  const qualifier = '<span class="defense-qualifier"> encaissés</span>';
+  $('#defensiveTable').innerHTML = table(
+    ['Joueur', 'Buts réels' + qualifier, 'Buts MPG' + qualifier, '% MPG' + qualifier, 'Buts' + qualifier + ' / match'],
+    rows
+  );
+}
+
 function renderStats(){const crown=crowns(), os=overall();const byAvg=DATA.players.map(p=>{const s=statsFor(p);return{p,avg:s.matches?s.BP/s.matches:0,bc:s.matches?s.BC/s.matches:Infinity,mpg:goalsMPG(p),normal:goalsNormal(p),ratio:s.BP?goalsMPG(p)/s.BP:0,max:maxGoals(p),margin:maxWinMargin(p),wins:streak(p,'wins'),inv:streak(p,'inv')}});const awards=[['⚽ Machine à buts',maxNames(byAvg,'avg'),Math.max(...byAvg.map(x=>x.avg)).toFixed(2),'buts / match'],['🎮 MPG Addict',maxNames(byAvg,'ratio'),pct(Math.max(...byAvg.map(x=>x.ratio))),'des buts en MPG'],['👑 Roi des week-ends',maxNames(DATA.players.map(p=>({p,v:crown[p].all})),'v'),Math.max(...DATA.players.map(p=>crown[p].all)),'couronnes'],['🚀 Week-end de folie',(()=>{let mx=0,names=[];DATA.players.forEach(p=>{const b=bestWeekend(p);if(b.score>mx){mx=b.score;names=[p]}else if(b.score===mx&&mx>0)names.push(p)});return names.join(' / ')||'—'})(),Math.max(...DATA.players.map(p=>bestWeekend(p).score)), 'points'],['🔥 Série de victoires',maxNames(byAvg,'wins'),Math.max(...byAvg.map(x=>x.wins)),'victoires'],['🛡️ Invincible',maxNames(byAvg,'inv'),Math.max(...byAvg.map(x=>x.inv)),'matchs'],['💥 Carton de la saison',maxNames(byAvg,'margin'),Math.max(...byAvg.map(x=>x.margin)),'buts d’écart'],['🚀 Festival offensif',maxNames(byAvg,'max'),Math.max(...byAvg.map(x=>x.max)),'buts dans un match']];const minBc=Math.min(...byAvg.filter(x=>isFinite(x.bc)).map(x=>x.bc));awards.push(['Meilleure défense',byAvg.filter(x=>x.bc===minBc).map(x=>x.p).join(' / ')||'—',isFinite(minBc)?minBc.toFixed(2):'—','BC / match']);$('#awardCards').innerHTML=awards.map(([l,v,s,sub])=>card(l,v,`${s} ${sub}`)).join('');$('#offensiveTable').innerHTML=table(['Joueur','Buts réels','Buts MPG','% MPG','Buts / match'],byAvg.map(x=>`<tr><td class="player">${x.p}</td><td class="num">${x.normal}</td><td class="num">${x.mpg}</td><td class="num">${pct(x.ratio)}</td><td class="num">${x.avg.toFixed(2)}</td></tr>`));const kingRows=DATA.players.map(p=>({p,...crown[p]})).sort((a,b)=>b.all-a.all||b.solo-a.solo);$('#kingsTable').innerHTML=table(['#','Joueur','Couronnes','Solo','Ex æquo'],kingRows.map((x,i)=>`<tr><td class="rank">${i+1}</td><td class="player">${x.p}</td><td class="num">${x.all}</td><td class="num">${x.solo}</td><td class="num">${x.tie}</td></tr>`));$('#rivalriesTable').innerHTML=table(['Joueur','🎯 Victime préférée','Pts/match','🐈 Bête noire','Pts/match'],DATA.players.map(p=>{const arr=DATA.players.filter(o=>o!==p).map(o=>({o,...h2h(p,o,m=>isRegular(m))})).filter(x=>x.matches);if(!arr.length)return `<tr><td class="player">${p}</td><td colspan="4" class="muted">Pas encore assez de confrontations</td></tr>`;const mx=Math.max(...arr.map(x=>x.ppm)),mn=Math.min(...arr.map(x=>x.ppm));return `<tr><td class="player">${p}</td><td>${arr.filter(x=>x.ppm===mx).map(x=>x.o).join(' / ')}</td><td class="num">${mx.toFixed(2)}</td><td>${arr.filter(x=>x.ppm===mn).map(x=>x.o).join(' / ')}</td><td class="num">${mn.toFixed(2)}</td></tr>`}))}
 function maxNames(arr,key){const mx=Math.max(...arr.map(x=>n(x[key])));return arr.filter(x=>n(x[key])===mx).map(x=>x.p).join(' / ')||'—'}function pct(x){return `${(x*100).toFixed(1).replace('.',',')} %`}
 const chartColors = ['#36a2eb', '#ff6384', '#ff9f40', '#ffcd56', '#4bc0c0', '#9966ff'];
@@ -243,6 +266,7 @@ function renderAll() {
   renderChampionships();
   renderH2H();
   renderStats();
+  renderDefensiveStats();
   renderDailyStanding();
   window.MPGScores.render(DATA);
   renderChart();

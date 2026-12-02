@@ -198,6 +198,8 @@ td, th { padding: 8px; text-align: left; }
 th { background: #f4f7fa; color: var(--muted); font-size: .75rem; text-transform: uppercase; letter-spacing: .055em; }
 td { border-top: 1px solid var(--line); }
 tr:hover td { background: #f2f8f3; }
+#defensiveTable th { white-space: normal; }
+#defensiveTable th:not(:first-child) { width: 21%; }
 .player { font-weight: 720; }
 .rank { text-align: center; width: 1%; }
 .rank-medal { font-size: 1rem; }
@@ -377,4 +379,13 @@ tr.form-rank-row-3 { --rank-tint: #f6e9df; }
   .share-form-table th:nth-child(2) { width: 35%; }
   .share-form-table .badge { width: 16px; height: 22px; }
   .share-form-table .form { gap: 2px; }
+}
+
+@media (max-width: 620px) {
+  #defensiveTable table { table-layout: fixed; font-size: .8125rem; }
+  #defensiveTable :is(th, td) { padding-inline: 4px; }
+  #defensiveTable th { font-size: .6875rem; letter-spacing: 0; }
+  #defensiveTable th:first-child { width: 27%; }
+  #defensiveTable th:not(:first-child) { width: auto; }
+  .defense-qualifier { display: none; }
 }
