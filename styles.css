@@ -283,8 +283,6 @@ tr.form-rank-row-3 { --rank-tint: #f6e9df; }
 .share-form-table :is(td, th):not(:nth-child(2)) { text-align: center; }
 .share-form-table .form { justify-content: center; }
 .share-chart .chart-body { height: clamp(225px, 25vw, 300px); }
-.week-column { display: grid; }
-.week-column small { font-size: inherit; color: var(--green); }
 .week-gain { color: var(--green); font-weight: 800; }
 .daily-history { margin-top: 12px; }
 .daily-history summary { cursor: pointer; color: var(--green); font-weight: 650; }

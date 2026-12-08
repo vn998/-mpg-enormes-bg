@@ -98,16 +98,23 @@ function formBadges(results) {
 
 function standingsTable(rows, weekend) {
   const shared = weekend !== undefined;
-  const changeHeader = weekend ? `<span class="week-column">Points ajoutés <small>${esc(weekend.week)}</small></span>` : shared ? 'Points ajoutés' : 'Primes';
-  return table(['#', 'Joueur', 'Pts', changeHeader, 'Total', 'G', 'N', 'P', 'BP', 'BC', 'Diff'], rows.map((row, i) => {
-    const change = shared ? (weekend?.[row.p] ?? 0) : row.pr;
-    const displayedChange = weekend && change > 0 ? '+' + change : change;
+  const pointsHeaders = shared
+    ? ['Total', `<span class="week-gain" title="Points gagnés lors de la dernière journée">${esc(weekend?.week ?? '—')}</span>`, 'Pts', 'Primes']
+    : ['Pts', 'Primes', 'Total'];
+  const headers = ['#', 'Joueur', ...pointsHeaders, 'G', 'N', 'P', 'BP', 'BC', shared ? 'DIFF' : 'Diff'];
+  return table(headers, rows.map((row, i) => {
+    const total = `<td class="num"><b>${row.total}</b></td>`;
+    const regular = `<td class="num">${row.pts}</td>`;
+    const primes = `<td class="num">${row.pr}</td>`;
+    const gain = weekend?.[row.p] ?? 0;
+    const gainText = weekend ? `${gain > 0 ? '+' : ''}${gain}` : '—';
+    const points = shared
+      ? `${total}<td class="num week-gain">${gainText}</td>${regular}${primes}`
+      : `${regular}${primes}${total}`;
     return `<tr class="podium-row podium-row-${i+1}">
       <td class="rank">${i < 3 ? `<span class="rank-medal">${rankMedal(i)}</span>` : i+1}</td>
       <td class="player"><span class="standing-player">${esc(row.p)}</span></td>
-      <td class="num">${row.pts}</td>
-      <td class="num ${weekend && change > 0 ? 'week-gain' : ''}">${displayedChange}</td>
-      <td class="num"><b>${row.total}</b></td>
+      ${points}
       <td class="num">${row.G}</td><td class="num">${row.N}</td><td class="num">${row.P}</td>
       <td class="num">${row.BP}</td><td class="num">${row.BC}</td>
       <td class="num ${row.Diff > 0 ? 'positive' : row.Diff < 0 ? 'negative' : ''}">${row.Diff > 0 ? '+' : ''}${row.Diff}</td>
